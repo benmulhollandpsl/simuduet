@@ -87,6 +87,7 @@ input[type=range]{accent-color:#a8243b}
     </div>
     <div class="go">
       <button class="btn main" id="micBtn">Start mic</button>
+      <button class="btn" id="stopBtn" title="Stop all sound (Esc)">Stop sound</button>
       <button class="btn" id="demoBtn">Play a demo phrase</button>
       <label class="btn" for="fileIn" style="display:inline-flex;align-items:center">Use a recording</label>
       <input type="file" id="fileIn" accept="audio/*" hidden>
@@ -275,7 +276,7 @@ const bassNote=root=>36+mod(root-36);
 
 // ---------- audio ----------
 let ctx,master,dry,verb,drumBus,inSum,inAn,inBuf,noiseBuf,micStream,micSrc,rec;
-const live=new Set();const roll=[];const chordMarks=[];const beatMarks=[];
+const live=new Set(),handles=new Set(),srcs=new Set();const roll=[];const chordMarks=[];const beatMarks=[];
 const PRE={
  lead:{w:['sawtooth','triangle'],cut:[1.5,6,4],q:.8,a:.04,pk:.2,su:.15,r:.12,vib:1,pan:-.2},
  two:{w:['sawtooth','triangle'],cut:[1.3,5,3.2],q:.9,a:.05,pk:.2,su:.15,r:.14,vib:1,pan:.3},
@@ -313,10 +314,10 @@ function voice(k,m,t,o={}){
   if(o.tap)out.connect(rec.node);
   const e={k,m,t0:t,t1:null};if(!o.noRoll)roll.push(e);live.add(e);
   let done=false;
-  return{m,e,stop(at){if(done)return;done=true;at=Math.max(at,ctx.currentTime);const gp=g.gain;
+  const h={m,e,stop(at){if(done)return;done=true;handles.delete(h);at=Math.max(at,ctx.currentTime);const gp=g.gain;
     if(gp.cancelAndHoldAtTime)gp.cancelAndHoldAtTime(at);else gp.cancelScheduledValues(at);
     gp.setTargetAtTime(0,at,P.r/3);const end=at+P.r*3;os.forEach(x=>x.stop(end));if(lfo)lfo.stop(end);e.t1=at;
-    setTimeout(()=>{live.delete(e);try{out.disconnect()}catch(_){}} ,(end-ctx.currentTime)*1000+200)}};
+    setTimeout(()=>{live.delete(e);try{out.disconnect()}catch(_){}} ,(end-ctx.currentTime)*1000+200)}};handles.add(h);return h;
 }
 function appSounding(c){const now=ctx.currentTime;for(const e of live){if(e.k==='lead')continue;if(e.t0<=now+.02&&(e.t1==null||e.t1+.2>now)&&(e.m===c||Math.abs(e.m-c)===12))return true}return false}
 
@@ -592,14 +593,25 @@ async function startMic(){
 }
 $('#micBtn').onclick=startMic;
 $('#fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;ensureCtx();await ctx.resume();
-  try{const ab=await ctx.decodeAudioData(await f.arrayBuffer());const s=ctx.createBufferSource();s.buffer=ab;const mon=ctx.createGain();mon.gain.value=.6;s.connect(inSum);s.connect(mon).connect(master);inputs++;s.onended=()=>{inputs--;setStatus('Recording finished.')};s.start();setStatus('Playing your recording into the listener.')}
+  try{const ab=await ctx.decodeAudioData(await f.arrayBuffer());const s=ctx.createBufferSource();s.buffer=ab;const mon=ctx.createGain();mon.gain.value=.6;s.connect(inSum);s.connect(mon).connect(master);inputs++;srcs.add({kill(){try{s.stop()}catch(_){}}});s.onended=()=>{inputs--;setStatus('Recording finished.')};s.start();setStatus('Playing your recording into the listener.')}
   catch(_){setStatus('Could not read that audio file.')}};
 const DEMO=[[65,.5],[67,.5],[69,.5],[70,.5],[72,1],[70,.5],[69,.5],[67,1.2],[0,.5],[65,.5],[69,.5],[72,.5],[74,1],[72,.5],[70,.5],[69,.5],[67,.5],[65,1.6],[0,.8],[72,.5],[71,.5],[72,.5],[74,.5],[76,1],[77,1.5]];
-$('#demoBtn').onclick=async()=>{ensureCtx();await ctx.resume();const spb=.62;let t=ctx.currentTime+.15;const g=ctx.createGain();g.connect(inSum);const mon=ctx.createGain();mon.gain.value=.45;g.connect(mon).connect(master);inputs++;
+$('#demoBtn').onclick=async()=>{ensureCtx();await ctx.resume();const spb=.62;let t=ctx.currentTime+.15;const g=ctx.createGain();g.connect(inSum);const mon=ctx.createGain();mon.gain.value=.45;g.connect(mon).connect(master);inputs++;srcs.add({kill(){g.disconnect()}});
   for(const[m,b]of DEMO){const d=b*spb;if(m){const o=ctx.createOscillator(),o2=ctx.createOscillator(),f=ctx.createBiquadFilter(),a=ctx.createGain();o.type='sawtooth';o2.type='triangle';o.frequency.value=o2.frequency.value=mtof(m);f.type='lowpass';f.frequency.value=mtof(m)*4;
     a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.35,t+.04);a.gain.setValueAtTime(.3,t+d-.07);a.gain.linearRampToValueAtTime(0,t+d-.02);o.connect(f);o2.connect(f);f.connect(a).connect(g);o.start(t);o2.start(t);o.stop(t+d);o2.stop(t+d)}t+=d}
   setTimeout(()=>{inputs--},(t-ctx.currentTime)*1000+400);setStatus('Demo phrase going into the listener, as if from a mic.')};
 
+function stopAll(){
+  if(!ctx)return;const t=ctx.currentTime;
+  for(const x of srcs)x.kill();srcs.clear();
+  stopPad(t);renderPads();releaseReact(t);
+  if(T2.v){T2.v.stop(t);T2.v=null}T2.cur=null;T2.last=null;T2.queue=[];T2.diss=false;
+  for(const w of [...held.keys()])kbOff(w);
+  for(const h of [...handles])h.stop(t);
+  if(ben.entry&&ben.entry.t1==null)ben.entry.t1=t;ben.cur=null;ben.lastEnd=-99;if(ben.phrase)ben.phrase.done=true;TR.c=[];
+  setStatus(micStream?'Sound stopped. Still listening: play a note to start again.':'Sound stopped.');
+}
+$('#stopBtn').onclick=stopAll;
 // keyboard
 let kbOct=0;const KEYMAP='awsedftgyhujkolp;';const held=new Map();
 function kbBase(){return 60+kbOct*12}
@@ -611,7 +623,7 @@ function renderKb(){const el=$('#kb'),base=kbBase();const whites=[],blacks=[];le
   const n=whites.length;el.innerHTML=whites.map(w=>`<div class="w" data-w="${w}">${mod(w)===0?nm(w-tr()):''}</div>`).join('')+blacks.map(([w,i])=>`<div class="bk" data-w="${w}" style="left:calc(${i/n*100}% - ${100/n*.3}%);width:${100/n*.6}%"></div>`).join('');
   $('#kbOct').textContent='Starts at written '+nm(base-tr(),tr())}
 $('#kb').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-w]');if(!k)return;e.preventDefault();k.setPointerCapture?.(e.pointerId);const w=+k.dataset.w;kbOn(w);const up=()=>{kbOff(w);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up)};k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up)});
-addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.key==='Escape'){stopAll();return}if(e.repeat||e.metaKey||e.ctrlKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
   if(k==='z'||k==='x'){kbOct=clamp(kbOct+(k==='z'?-1:1),-2,2);renderKb();return}
   if(/^[0-7]$/.test(k)){padChord(k==='0'?-1:+k-1);return}
   const i=KEYMAP.indexOf(k);if(i>=0)kbOn(kbBase()+i)});
