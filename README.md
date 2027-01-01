@@ -16,7 +16,8 @@ A harmonizer and duet partner for live instruments. Clip a mic on your horn (or 
 - Key guess: Krumhansl-Schmuckler profiles over what you've played, or lock a key.
 - Transposition: horn in F (default), B♭, E♭, tenor sax, concert. Notes shown written or concert.
 - No mic? Use the on-screen or computer keyboard, the demo phrase, or an audio file.
-- One file (`index.html`), plain Web Audio, no libraries or build step. Settings are kept in localStorage.
+- One page (`index.html`) plus its font and picture in `assets/`. Plain Web Audio, no libraries or build step. Settings are kept in localStorage.
+- Look: matches [Chunguscales](https://benmulhollandpsl.github.io/Chunguscales/), with a 5x7 calculator-style pixel font. `tools/make-font.py` draws the font; edit a letter there and re-run it.
 
 ## Deploy
 
