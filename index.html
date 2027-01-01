@@ -76,12 +76,22 @@ h2{display:table;font-size:24px;line-height:1.25;margin:0 0 12px;padding:5px 10p
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:var(--faint);line-height:1.25}
 .chip input{width:20px;height:20px;flex:none;accent-color:var(--case)}
+/* Add+: press it, then slide between 9, 11 and 13. Shown in two places, one setting. */
+.addc{display:inline-flex;align-items:stretch;border:1.5px solid var(--line);border-radius:12px;background:var(--faint);overflow:hidden}
+.addb{min-height:44px;padding:6px 16px;border:0;background:none;cursor:pointer}
+.addb[aria-pressed=true]{background:linear-gradient(#3a4249,#23282d);color:#c6d3a9}
+.addb:focus-visible{outline-offset:-4px}
+.adds{width:172px;padding:4px 10px 5px}
+.adds input{display:block;min-height:0;height:26px;margin:0}
+.addn{display:flex;justify-content:space-between;margin:0 -4px;line-height:1.1}
+.addn span{width:28px;text-align:center;padding:2px 0 0;cursor:pointer}
+.addn span.on{background:var(--case);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px 20px;margin-top:16px;align-items:end}
 label.f{display:flex;flex-direction:column;gap:4px;color:var(--ink);line-height:1.25}
 select,input[type=range]{min-height:44px;width:100%}
 select{padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--card)}
 input[type=range]{accent-color:#2f6ea5}
-.pane[hidden]{display:none}
+.pane[hidden],.adds[hidden]{display:none}
 .pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 10px}
 .pad{min-height:72px;padding:6px 4px;border-radius:12px;border:1px solid rgba(29,34,38,.18);background:linear-gradient(#fff,#f3effa);box-shadow:0 3px 0 rgba(29,34,38,.22),0 5px 10px -6px rgba(29,34,38,.4);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:24px;line-height:1.1}
 .pad small{font-size:12px;color:var(--mute)}
@@ -180,6 +190,10 @@ main{padding-inline:10px;gap:18px}
       <label class="chip"><input type="checkbox" id="lCtr"> Counter line</label>
       <label class="chip"><input type="checkbox" id="lBeat"> Beat</label>
       <label class="chip"><input type="checkbox" id="l7"> Add 7ths</label>
+      <div class="addc" role="group" aria-label="Add a 9th, 11th or 13th to the chords">
+        <button type="button" class="addb" aria-pressed="false">Add+</button>
+        <div class="adds" hidden><input type="range" min="0" max="2" step="1" value="0" aria-label="Added note"><div class="addn" aria-hidden="true"><span>9</span><span>11</span><span>13</span></div></div>
+      </div>
     </div>
   </div>
   <div class="pane" id="pDuet" hidden>
@@ -199,6 +213,12 @@ main{padding-inline:10px;gap:18px}
   <h2>Harmony pad from your own tone</h2>
   <p class="lede">Hold a note for a moment, then press a chord. It samples your sound, tunes copies to the chord and sweeps them in as a slow arpeggio that sustains until you press another chord or Stop. Number keys 1 to 7 work too, 0 stops.</p>
   <div class="pads" id="pads"></div>
+  <div class="chips" style="margin-top:16px">
+      <div class="addc" role="group" aria-label="Add a 9th, 11th or 13th to the chords">
+        <button type="button" class="addb" aria-pressed="false">Add+</button>
+        <div class="adds" hidden><input type="range" min="0" max="2" step="1" value="0" aria-label="Added note"><div class="addn" aria-hidden="true"><span>9</span><span>11</span><span>13</span></div></div>
+      </div>
+  </div>
   <div class="grid">
     <label class="f"><b>Sweep speed</b><input type="range" id="sSweep" min="0.03" max="0.4" step="0.01"></label>
     <label class="f"><b>Pattern</b><select id="sArp"><option value="up">Up, then hold</option><option value="updown">Up and down, looping</option><option value="bloom">Bloom from the middle</option></select></label>
@@ -257,8 +277,9 @@ const CONS=[1,-1,-.6,1,1,.3,-.8,.9,.85,.9,-.45,-.9];
 const ROMAN=['I','ii','iii','IV','V','vi','vii°'],ROMm=['i','ii°','III','iv','V','VI','vii°'];
 const TRANS=[[0,1,.5,1.5,1.5,1.2,.3],[.3,0,.2,.5,2,.3,1],[.2,.5,0,1,.3,1.5,.1],[1.2,.8,.2,0,1.5,.3,.6],[2.5,.2,.3,.4,0,1.5,.2],[.3,1.5,.5,1.5,.8,0,.2],[2,.2,.5,.2,.3,.2,0]];
 
-const DEF={instr:'hornF',show:'w',mode:'reactive',pad:true,bass:true,harm:false,ctr:false,beat:false,sev:false,keyLock:'auto',groove:'rock',bpm:96,auto:true,gate:.012,guard:true,aec:false,vol:.8,app:.35,act:.6,imi:.4,range:'below',sweep:.12,arp:'up',padVol:.7};
+const DEF={instr:'hornF',show:'w',mode:'reactive',pad:true,bass:true,harm:false,ctr:false,beat:false,sev:false,keyLock:'auto',groove:'rock',bpm:96,auto:true,gate:.012,guard:true,aec:false,vol:.8,app:.35,act:.6,imi:.4,range:'below',sweep:.12,arp:'up',padVol:.7,addOn:false,add:9};
 let S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('simuduet.v1')||'{}'))}catch(_){}
+if(![9,11,13].includes(S.add))S.add=9;
 const save=()=>{try{localStorage.setItem('simuduet.v1',JSON.stringify(S))}catch(_){}};
 
 const mod=(a,n=12)=>((a%n)+n)%n;
@@ -292,18 +313,26 @@ function quality(pcs){const t=mod(pcs[1]-pcs[0]),f=mod(pcs[2]-pcs[0]);return f==
 function diatonic(){const sc=scale(),out=[];const lt=mod(K.tonic+11),n7=mod(K.tonic+10);
   for(let d=0;d<7;d++){let pcs=[sc[d],sc[(d+2)%7],sc[(d+4)%7]],sev=sc[(d+6)%7];
     if(K.minor&&(d===4||d===6)){pcs=pcs.map(p=>p===n7?lt:p);if(sev===n7)sev=lt}
-    out.push({d,root:pcs[0],pcs,sev,label:(K.minor?ROMm:ROMAN)[d]})}return out}
-function chordName(c,sev=S.sev){const q=quality(c.pcs);let s=pcName(c.root);
-  if(!sev)return s+(q==='maj'?'':q==='min'?'m':'°');const i7=mod(c.sev-c.root);
-  return s+(q==='maj'?(i7===11?'maj7':'7'):q==='min'?'m7':(i7===10?'ø7':'°7'))}
+    out.push({d,root:pcs[0],pcs,sev,ext:{9:sc[(d+1)%7],11:sc[(d+3)%7],13:sc[(d+5)%7]},label:(K.minor?ROMm:ROMAN)[d]})}return out}
+// [main name, added-note suffix], e.g. ['C','add9'], ['Cmaj9',''], ['G7','(13)'], ['Em7','(♭9)']
+function chordParts(c){const q=quality(c.pcs),s=pcName(c.root),i7=mod(c.sev-c.root);
+  const base=S.sev?(q==='maj'?(i7===11?'maj7':'7'):q==='min'?'m7':(i7===10?'ø7':'°7')):(q==='maj'?'':q==='min'?'m':'°');
+  const x=extPc(c);if(x==null)return[s+base,''];
+  const df=mod(x-c.root)-{9:2,11:5,13:9}[S.add],nn=(df<0?'♭':df>0?'♯':'')+S.add;
+  if(!S.sev)return[s+base,'add'+nn];
+  if(nn==='9')return[s+base.replace('7','9'),''];
+  return[s+base,`(${nn})`]}
+const chordName=c=>chordParts(c).join('');
+// The Add+ note: the 9th, 11th or 13th of the chord, taken from the current key.
+const extPc=c=>S.addOn?c.ext[S.add]:null;
 const tones=c=>S.sev?[...c.pcs,c.sev]:c.pcs;
 let chordCur=null;
 function chooseChord(m,t){
   const pc=mod(m);
   if(chordCur&&tones(chordCur).includes(pc))return chordCur;
   const C=diatonic();
-  if(!inScale(m)){const r=mod(pc-4),tgt=C.find(c=>c.root===mod(r+5));C.push({d:-1,root:r,pcs:[r,pc,mod(r+7)],sev:mod(r+10),label:'V/'+(tgt?tgt.label:'?'),target:tgt?tgt.d:-1});
-    C.push({d:-2,root:pc,pcs:[pc,mod(pc+4),mod(pc+7)],sev:mod(pc+10),label:'borrowed'})}
+  if(!inScale(m)){const r=mod(pc-4),tgt=C.find(c=>c.root===mod(r+5));C.push({d:-1,root:r,pcs:[r,pc,mod(r+7)],sev:mod(r+10),ext:{9:mod(r+2),11:mod(r+5),13:mod(r+9)},label:'V/'+(tgt?tgt.label:'?'),target:tgt?tgt.d:-1});
+    C.push({d:-2,root:pc,pcs:[pc,mod(pc+4),mod(pc+7)],sev:mod(pc+10),ext:{9:mod(pc+2),11:mod(pc+5),13:mod(pc+9)},label:'borrowed'})}
   const recent=ben.notes.filter(n=>n.t0>t-2).map(n=>mod(n.m));
   let best=null,bs=-1e9;
   for(const c of C){const T=tones(c);const role=c.pcs[0]===pc?3:c.pcs[1]===pc?2.6:c.pcs[2]===pc?2:(S.sev&&c.sev===pc?1.2:null);if(role==null)continue;
@@ -318,7 +347,19 @@ function voicing(c,mel,prev){const P=tones(c),opts=[];
   for(let b=45;b<=70;b++){const i0=P.indexOf(mod(b));if(i0<0)continue;const v=[b];let n=b;for(let i=1;i<P.length;i++){const tp=P[(i0+i)%P.length];n++;while(mod(n)!==tp)n++;v.push(n)}opts.push(v)}
   let best=null,bc=1e9;for(const v of opts){let c=0;const top=v[v.length-1];if(mel!=null&&top>mel-2)c+=30+(top-mel);if(v[0]<48)c+=(48-v[0])*1.5;
     if(prev&&prev.length){for(const n of v)c+=Math.min(...prev.map(p=>Math.abs(p-n)))}else c+=Math.abs(v[0]-52);
-    if(c<bc){bc=c;best=v}}return best}
+    if(c<bc){bc=c;best=v}}return best&&addExt(c,best,mel,prev)}
+// A chord note grinds against the added note a half step away, or a minor 9th
+// below it (except the root, which the chord needs).
+const grinds=(y,x,root)=>Math.abs(y-x)===1||(x-y===13&&mod(y)!==root);
+// Puts the Add+ note on top of a voicing: an octave or more over the root when
+// it fits under your note. If it would still grind a half step against a chord
+// note, that note steps aside, as players do (an 11 replaces the 3rd).
+function addExt(c,v,mel,prev){const x=extPc(c);if(x==null||v.some(n=>mod(n)===x))return v;
+  const root=v.find(n=>mod(n)===c.root);let best=null,bs=1e9;
+  for(let n=48;n<=79;n++){if(mod(n)!==x)continue;let s=Math.abs(n-v[v.length-1])*.2;
+    if(mel!=null&&n>mel-2)s+=30+n-mel;if(n<root+12)s+=5;if(v.some(y=>Math.abs(y-n)===1))s+=20;if(prev&&prev.includes(n))s-=1;
+    if(s<bs){bs=s;best=n}}
+  return best==null?v:[...v.filter(y=>!grinds(y,best,c.root)),best]}
 const bassNote=root=>36+mod(root-36);
 
 // ---------- audio ----------
@@ -590,7 +631,7 @@ function makeRecorder(){
   const z=ctx.createGain();z.gain.value=0;node.connect(z).connect(ctx.destination);
   return{node,slice(t0,t1){const back0=Math.round((endT-t0)*sr),back1=Math.round((endT-t1)*sr);if(back0>=N||back1<0||back0<=back1)return null;const out=new Float32Array(back0-back1);for(let i=0;i<out.length;i++)out[i]=ring[mod(w-back0+i,N)];return out}};
 }
-const SP={voices:[],srcM:null,buf:null,on:-1,timer:null};
+const SP={voices:[],srcM:null,buf:null,on:-1,timer:null,ch:null,g0:0,core:[]};
 function grabSample(){
   const now=ctx.currentTime;const cand=[...ben.notes].reverse().find(n=>(n.t1??now)-n.t0>.25&&n.t0>now-3.8);
   if(!cand)return null;const a=cand.t0+.1,b=Math.min(cand.t1??now-.03,a+.9);if(b-a<.15)return null;
@@ -602,30 +643,35 @@ function grabSample(){
 }
 function synthSample(m){const sr=ctx.sampleRate,n=Math.round(sr/mtof(m))*Math.max(1,Math.round(mtof(m)*.5));const buf=ctx.createBuffer(1,n,sr),d=buf.getChannelData(0);const f=mtof(m);
   for(let i=0;i<n;i++){let v=0;for(let h=1;h<9;h++)v+=Math.sin(2*Math.PI*f*h*i/sr)/(h*h*.6+.4);d[i]=v*.35}return{buf,m}}
+function padVoice(m,st,pan){const b=ctx.createBufferSource();b.buffer=SP.buf;b.loop=true;b.playbackRate.value=2**((m-SP.srcM)/12);
+  const g=ctx.createGain();g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(SP.g0,st+.12);g.gain.setTargetAtTime(SP.g0*.7,st+.12,.6);
+  const p=ctx.createStereoPanner?ctx.createStereoPanner():null;b.connect(g);if(p){p.pan.value=pan;g.connect(p).connect(SP.bus)}else g.connect(SP.bus);
+  b.start(st,Math.random()*.05);const e={k:'samp',m,t0:st,t1:null};roll.push(e);live.add(e);SP.voices.push({b,g,e})}
+function endPadVoice(v,t){v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.5);v.b.stop(t+3);v.e.t1=t;setTimeout(()=>live.delete(v.e),3000)}
+// The Add+ note of the sampled pad sits a true 9th, 11th or 13th over its low root.
+function padExt(ch,src){const x=extPc(ch);if(x==null)return null;const r=bassNote(ch.root)+12;let m=r+12+mod(x-ch.root);if(m>src+12)m-=12;return m}
+function padNotes(){const x=padExt(SP.ch,SP.srcM);return (x==null?SP.core:[...new Set([...SP.core.filter(m=>!grinds(m,x,SP.ch.root)),x])]).slice().sort((a,b)=>a-b)}
 function padChord(idx){
   ensureCtx();ctx.resume();const now=ctx.currentTime+.02;stopPad(now);
   if(idx<0){renderPads();return}
   const C=diatonic(),ch=idx===7?(chordCur||C[0]):C[idx];
   let s=grabSample();let note='';
   if(!s){const base=ben.last??(60-0);s=synthSample(base);note=' (no held note heard yet, so using a stand-in tone; hold a note for half a second first)'}
-  SP.buf=s.buf;SP.srcM=s.m;SP.on=idx;
+  SP.buf=s.buf;SP.srcM=s.m;SP.on=idx;SP.ch=ch;
   const T=tones(ch),src=s.m;const targets=[];for(let m=src-12;m<=src+12;m++)if(T.includes(mod(m)))targets.push(m);
-  targets.push(bassNote(ch.root)+12);const uniq=[...new Set(targets)].sort((a,b)=>a-b);
+  targets.push(bassNote(ch.root)+12);SP.core=[...new Set(targets)];const uniq=padNotes();
   let order=uniq.slice();if(S.arp==='bloom'){const mid=Math.floor(order.length/2);order=order.map((_,k)=>order[mid+(k%2?-1:1)*Math.ceil(k/2)]).filter(x=>x!=null)}
-  const gap=S.sweep,g0=.9/Math.sqrt(uniq.length)*S.padVol;
+  const gap=S.sweep,g0=.9/Math.sqrt(uniq.length)*S.padVol;SP.g0=g0;
   const bus=ctx.createGain();bus.gain.value=1;const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.Q.value=4;fl.frequency.setValueAtTime(350,now);fl.frequency.exponentialRampToValueAtTime(5000,now+gap*order.length+1.2);fl.frequency.setTargetAtTime(2200,now+gap*order.length+1.2,1);
   bus.connect(fl);send(fl,.8);SP.bus=bus;
-  order.forEach((m,k)=>{const st=now+k*gap;const b=ctx.createBufferSource();b.buffer=SP.buf;b.loop=true;b.playbackRate.value=2**((m-src)/12);
-    const g=ctx.createGain();g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(g0,st+.12);g.gain.setTargetAtTime(g0*.7,st+.12,.6);
-    const p=ctx.createStereoPanner?ctx.createStereoPanner():null;b.connect(g);if(p){p.pan.value=(k/(order.length-1||1))*1.2-.6;g.connect(p).connect(bus)}else g.connect(bus);
-    b.start(st,Math.random()*.05);const e={k:'samp',m,t0:st,t1:null};roll.push(e);live.add(e);SP.voices.push({b,g,e})});
-  if(S.arp==='updown'){let k=0;const seq=[...order,...order.slice(1,-1).reverse()];SP.timer=setInterval(()=>{const v=SP.voices[order.indexOf(seq[k%seq.length])];if(v){const t=ctx.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(g0*1.3,t,.03);v.g.gain.setTargetAtTime(g0*.45,t+.12,.25)}k++},Math.max(60,gap*1000*1.5))}
+  order.forEach((m,k)=>padVoice(m,now+k*gap,(k/(order.length-1||1))*1.2-.6));
+  if(S.arp==='updown'){SP.voices.sort((a,b)=>a.e.m-b.e.m);let k=0;SP.timer=setInterval(()=>{const n=SP.voices.length,j=k++%Math.max(1,2*n-2),v=SP.voices[j<n?j:2*n-2-j];if(v){const t=ctx.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(g0*1.3,t,.03);v.g.gain.setTargetAtTime(g0*.45,t+.12,.25)}},Math.max(60,gap*1000*1.5))}
   chordMarks.push({t:now,name:'pad '+chordName(ch)});
   setStatus(`Harmony pad: ${chordName(ch)} from your ${nm(src)}${note}.`);renderPads();
 }
-function stopPad(t){clearInterval(SP.timer);for(const v of SP.voices){v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.5);v.b.stop(t+3);v.e.t1=t;const e=v.e;setTimeout(()=>live.delete(e),3000)}SP.voices=[];SP.on=-1}
+function stopPad(t){clearInterval(SP.timer);for(const v of SP.voices)endPadVoice(v,t);SP.voices=[];SP.on=-1}
 function renderPads(){const C=diatonic();const el=$('#pads');
-  el.innerHTML=C.map((c,i)=>`<button class="pad${SP.on===i?' on':''}" data-i="${i}">${chordName(c)}<small>${i+1} · ${c.label}</small></button>`).join('')+
+  el.innerHTML=C.map((c,i)=>`<button class="pad${SP.on===i?' on':''}" data-i="${i}">${chordParts(c)[0]}${chordParts(c)[1]?`<small>${chordParts(c)[1]}</small>`:''}<small>${i+1} · ${c.label}</small></button>`).join('')+
   `<button class="pad${SP.on===7?' on':''}" data-i="7">Follow<small>current chord</small></button><button class="pad" data-i="-1">Stop<small>0</small></button>`}
 $('#pads').addEventListener('click',e=>{const b=e.target.closest('.pad');if(b)padChord(+b.dataset.i)});
 
@@ -688,7 +734,7 @@ function readouts(){
   const p=predict();$('#fPred').textContent=p?`${nm(p.m)} (${Math.round(p.conf*100)}%)`:'–';
   if(SP.on<0)renderPadsLazy();
 }
-let lastKeySig='';function renderPadsLazy(){const s=K.tonic+''+K.minor+S.sev+S.show+S.instr;if(s!==lastKeySig){lastKeySig=s;renderPads()}}
+let lastKeySig='';function renderPadsLazy(){const s=K.tonic+''+K.minor+S.sev+S.addOn+S.add+S.show+S.instr;if(s!==lastKeySig){lastKeySig=s;renderPads()}}
 function buildSelects(){
   $('#sInstr').innerHTML=Object.entries(INSTR).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
   const t=dispT(),o=['<option value="auto">Guess from my playing</option>'];
@@ -696,8 +742,10 @@ function buildSelects(){
   $('#sKey').innerHTML=o.join('');
 }
 const bind=[['#sInstr','instr'],['#sShow','show'],['#sKey','keyLock'],['#sGroove','groove'],['#sBpm','bpm',1],['#sGate','gate',1],['#sVol','vol',1],['#sApp','app',1],['#sAct','act',1],['#sImi','imi',1],['#sRange','range'],['#sSweep','sweep',1],['#sArp','arp'],['#sPadVol','padVol',1]];
+const ADDS=[9,11,13];
 const checks=[['#lPad','pad'],['#lBass','bass'],['#lHarm','harm'],['#lCtr','ctr'],['#lBeat','beat'],['#lBeat2','beat'],['#l7','sev'],['#sAuto','auto'],['#sGuard','guard'],['#sAec','aec']];
 function syncUI(){buildSelects();for(const[s,k]of bind)$(s).value=S[k];for(const[s,k]of checks)$(s).checked=!!S[k];$('#bpmLab').textContent=S.bpm+' bpm';$('#gateMark').style.left=Math.min(100,S.gate/.1*100)+'%';
+  for(const el of document.querySelectorAll('.addc')){el.querySelector('.addb').setAttribute('aria-pressed',S.addOn);el.querySelector('.adds').hidden=!S.addOn;const i=ADDS.indexOf(S.add),r=el.querySelector('input');r.value=i;r.setAttribute('aria-valuetext',S.add+'th');[...el.querySelectorAll('.addn span')].forEach((x,j)=>x.classList.toggle('on',i===j))}
   $('#mReact').setAttribute('aria-pressed',S.mode==='reactive');$('#mDuet').setAttribute('aria-pressed',S.mode==='duet');$('#pReact').hidden=S.mode!=='reactive';$('#pDuet').hidden=S.mode!=='duet';
   $('#noteLab').textContent=S.show==='w'?`Your note (written, ${INSTR[S.instr][0]})`:'Your note (concert)';renderKb();lastKeySig='';renderPads();if(ctx)readouts()}
 for(const[s,k,num]of bind)$(s).addEventListener('input',e=>{S[k]=num?+e.target.value:e.target.value;
@@ -706,6 +754,18 @@ for(const[s,k,num]of bind)$(s).addEventListener('input',e=>{S[k]=num?+e.target.v
 for(const[s,k]of checks)$(s).addEventListener('change',e=>{S[k]=e.target.checked;
   if(ctx){const t=ctx.currentTime;if(k==='pad'&&!S.pad){for(const x of R.padV.values())x.stop(t);R.padV.clear()}if(k==='bass'&&!S.bass){R.bass?.stop(t);R.bass=null;R.bassM=null}if(k==='ctr'&&!S.ctr){R.ctr?.stop(t);R.ctr=null;R.ctrM=null}if(k==='harm'&&!S.harm){R.harm?.stop(t);R.harm=null}if(k==='sev'){chordCur=null}}
   if(k==='aec'&&micStream){startMic().then(startMic)}syncUI();save()});
+// Add+ button and slider. Whatever is sounding changes right away.
+function setAdd(on,n){if(on===S.addOn&&n===S.add)return;S.addOn=on;S.add=n;save();
+  if(ctx){const t=ctx.currentTime;
+    if(S.mode==='reactive'&&chordCur&&!R.off){setChord(chordCur,ben.cur??ben.last,t);chordMarks.push({t,name:chordName(chordCur)})}
+    if(SP.on>=0){const want=padNotes();SP.voices=SP.voices.filter(v=>want.includes(v.e.m)||endPadVoice(v,t));
+      for(const m of want)if(!SP.voices.some(v=>v.e.m===m))padVoice(m,t+.02,.5);SP.voices.sort((a,b)=>a.e.m-b.e.m);
+      chordMarks.push({t,name:'pad '+chordName(SP.ch)})}}
+  syncUI()}
+for(const el of document.querySelectorAll('.addc')){
+  el.querySelector('.addb').onclick=()=>setAdd(!S.addOn,S.add);
+  el.querySelector('input').addEventListener('input',e=>setAdd(true,ADDS[+e.target.value]));
+  [...el.querySelectorAll('.addn span')].forEach((x,i)=>x.onclick=()=>setAdd(true,ADDS[i]))}
 function setMode(m){S.mode=m;save();if(ctx){const t=ctx.currentTime;releaseReact(t);if(T2.v){T2.v.stop(t);T2.v=null}T2.cur=null;T2.queue=[]}syncUI()}
 $('#mReact').onclick=()=>setMode('reactive');$('#mDuet').onclick=()=>setMode('duet');
 
