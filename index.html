@@ -36,10 +36,11 @@ input[type=file]:focus-visible+*{outline:3px solid #2f6ea5}
 
 /* Chungus sits on the LCD case; her tail hangs over the edge into the strip
    beside the status line. */
-.perch{display:flex;align-items:flex-end;gap:16px;padding-top:20px}
+.perch{display:flex;align-items:flex-end;padding-top:20px}
 .perch img{width:220px;height:auto;flex:none;margin:0 0 -102px 6px;position:relative;z-index:2;pointer-events:none}
-.tag{margin:0 0 28px;padding:12px 16px;max-width:44ch;background:#fff;border-radius:14px;position:relative}
-.tag:before{content:"";position:absolute;left:-10px;bottom:16px;border:6px solid transparent;border-right-color:#fff;border-left:0;border-right-width:10px}
+/* The bubble tucks behind her head and fills the cut-off spot by her shoulder,
+   so she looks like she's leaning on it. --lean is how far it slides under. */
+.tag{--lean:44px;margin:0 0 12px calc(-1*var(--lean));padding:14px 18px 14px calc(var(--lean) + 12px);max-width:380px;background:#fff;border-radius:16px}
 .lcd{border:10px solid var(--rim);border-radius:30px;padding:16px;color:var(--pix);
 background:linear-gradient(var(--lcd),#aab991);
 box-shadow:inset 0 0 0 2px var(--edge),inset 0 4px 14px rgba(30,40,20,.45),0 9px 0 1px var(--edge),0 24px 38px -14px rgba(29,34,38,.6)}
@@ -104,9 +105,8 @@ h1{font-size:48px}
 .go{display:grid;grid-template-columns:1fr 1fr;width:100%}
 .btn{padding:8px;justify-content:center;text-align:center}
 main{padding-inline:10px;gap:18px}
-.perch{gap:12px}
 .perch img{width:150px;margin:0 0 -70px 4px}
-.tag{font-size:12px;padding:10px 12px;margin-bottom:20px}
+.tag{--lean:30px;font-size:12px;padding:10px 12px 10px calc(var(--lean) + 10px);margin-bottom:8px}
 .lcd{padding:12px}
 #status{padding-left:36px;min-height:64px}
 .stage{grid-template-columns:minmax(0,1fr)}
